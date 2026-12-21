@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenInvoice : vos factures émises et reçues, hors ligne</title>
+  <meta name="description" content="Créer, imprimer et suivre ses factures personnelles : factures envoyées à vos clients, factures reçues à payer, paiements, relances. En ariary, euros ou dollars, sans rien envoyer sur Internet.">
+  <meta name="theme-color" content="#24507a">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete ecran">
+    <div class="marque">
+      <img src="icone.svg" alt="" width="40" height="40">
+      <div>
+        <h1>OpenInvoice</h1>
+        <p class="accroche">Vos factures émises et reçues, au même endroit.</p>
+      </div>
+    </div>
+    <p class="confiance">Tout reste sur cet appareil : rien n'est envoyé sur Internet. Pensez à faire une sauvegarde de temps en temps.</p>
+  </header>
+
+  <nav class="onglets ecran" role="tablist" aria-label="Rubriques">
+    <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="true" data-vue="tableau">Tableau de bord</button>
+    <button type="button" role="tab" id="onglet-factures" aria-controls="vue-factures" aria-selected="false" data-vue="factures">Factures</button>
+    <button type="button" role="tab" id="onglet-profil" aria-controls="vue-profil" aria-selected="false" data-vue="profil">Mon profil</button>
+    <button type="button" role="tab" id="onglet-sauvegarde" aria-controls="vue-sauvegarde" aria-selected="false" data-vue="sauvegarde">Sauvegarde</button>
+  </nav>
+
+  <p class="bandeau-alerte ecran" id="alerte-stockage" role="alert" hidden></p>
+
+  <main>
+    <!-- Tableau de bord -->
+    <section class="vue" id="vue-tableau" role="tabpanel" aria-labelledby="onglet-tableau">
+      <div class="actions-principales">
+        <button type="button" class="principal" data-nouvelle="emise">Nouvelle facture à envoyer</button>
+        <button type="button" class="principal secondaire" data-nouvelle="recue">Enregistrer une facture reçue</button>
+      </div>
+      <div class="chiffres" id="chiffres"></div>
+      <div class="deux-colonnes">
+        <div class="bloc">
+          <h2>En retard</h2>
+          <ul class="liste-courte" id="liste-retards"></ul>
+        </div>
+        <div class="bloc">
+          <h2>À échéance dans les 7 jours</h2>
+          <ul class="liste-courte" id="liste-prochaines"></ul>
+        </div>
+      </div>
+      <div class="bloc">
+        <div class="titre-ligne">
+          <h2 id="titre-mois">Par mois</h2>
+          <label class="petit-choix">Année
+            <select id="annee-graphique"></select>
+          </label>
+        </div>
+        <div id="graphique-mois" class="graphique"></div>
+      </div>
+      <div class="bloc accueil" id="accueil" hidden>
+        <h2>Pour commencer</h2>
+        <ol>
+          <li>Remplissez <a href="#" data-aller="profil">Mon profil</a> : votre nom, vos coordonnées et comment on vous paie. Ils apparaîtront sur vos factures.</li>
+          <li>Créez une <strong>facture à envoyer</strong> pour un client : elle se numérote toute seule, et vous pouvez l'imprimer ou l'enregistrer en PDF.</li>
+          <li>Enregistrez aussi vos <strong>factures reçues</strong> (électricité, internet, fournisseurs) avec leur photo, pour savoir quoi payer et quand.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Liste des factures -->
+    <section class="vue" id="vue-factures" role="tabpanel" aria-labelledby="onglet-factures" hidden>
+      <div class="actions-principales">
+        <button type="button" class="principal" data-nouvelle="emise">Nouvelle facture à envoyer</button>
+        <button type="button" class="principal secondaire" data-nouvelle="recue">Enregistrer une facture reçue</button>
+      </div>
+      <div class="bloc">
+        <div class="filtres">
+          <label>Sorte
+            <select id="filtre-type">
+              <option value="">Toutes</option>
+              <option value="emise">Émises (à mes clients)</option>
+              <option value="recue">Reçues (à payer)</option>
+            </select>
+          </label>
+          <label>Statut
+            <select id="filtre-statut">
+              <option value="">Tous</option>
+              <option value="ouverte">Non réglées</option>
+              <option value="en-retard">En retard</option>
+              <option value="partielle">Payées en partie</option>
+              <option value="payee">Réglées</option>
+              <option value="brouillon">Brouillons</option>
+              <option value="annulee">Annulées</option>
+            </select>
+          </label>
+          <label>Année
+            <select id="filtre-annee"><option value="">Toutes</option></select>
+          </label>
+          <label class="large">Rechercher
+            <input type="search" id="filtre-texte" placeholder="Numéro, nom, objet…" autocomplete="off">
+          </label>
+        </div>
+        <p class="message" id="compte-factures" role="status" aria-live="polite"></p>
+        <div class="table-defile">
+          <table class="liste" id="table-factures">
+            <thead>
+              <tr>
+                <th scope="col" class="gauche">Date</th>
+                <th scope="col" class="gauche">N°</th>
+                <th scope="col" class="gauche">Client ou fournisseur</th>
+                <th scope="col">Total</th>
+                <th scope="col">Reste</th>
+                <th scope="col" class="gauche">Statut</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="vide" id="factures-vide" hidden>Aucune facture ne correspond.</p>
+      </div>
+    </section>
+
+    <!-- Fiche d'une facture -->
+    <section class="vue" id="vue-fiche" hidden aria-labelledby="titre-fiche">
+      <div class="barre-fiche ecran">
+        <button type="button" class="lien-retour" data-retour>← Retour à la liste</button>
+        <h2 id="titre-fiche" class="visuellement-cache">Facture</h2>
+        <div class="actions">
+          <button type="button" id="fiche-modifier">Modifier</button>
+          <button type="button" id="fiche-imprimer" class="principal">Imprimer ou PDF</button>
+          <button type="button" id="fiche-dupliquer">Dupliquer</button>
+          <button type="button" id="fiche-annuler"></button>
+          <button type="button" id="fiche-supprimer" class="danger">Supprimer</button>
+        </div>
+      </div>
+
+      <div class="fiche-grille">
+        <div class="fiche-papier" id="papier"></div>
+
+        <aside class="fiche-cote ecran">
+          <div class="bloc">
+            <h3>Règlement</h3>
+            <p class="etat-reglement" id="etat-reglement"></p>
+            <ul class="paiements" id="liste-paiements"></ul>
+            <form id="form-paiement" class="form-paiement" novalidate>
+              <h4 id="titre-paiement">Enregistrer un paiement</h4>
+              <div class="grille-2">
+                <label>Date<input type="date" id="paiement-date" required></label>
+                <label>Montant<input type="text" id="paiement-montant" inputmode="decimal" autocomplete="off" required></label>
+              </div>
+              <label>Moyen
+                <select id="paiement-mode"></select>
+              </label>
+              <label>Référence (facultatif)
+                <input type="text" id="paiement-reference" placeholder="N° de transaction, de chèque…" autocomplete="off">
+              </label>
+              <p class="erreur" id="erreur-paiement" role="alert"></p>
+              <div class="actions">
+                <button type="submit" class="principal">Enregistrer le paiement</button>
+                <button type="button" id="paiement-solde">Tout régler</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bloc" id="bloc-relance" hidden>
+            <h3>Relancer le client</h3>
+            <p class="aide">Un message poli à envoyer par e-mail, WhatsApp ou SMS.</p>
+            <label for="texte-relance" class="visuellement-cache">Message de relance</label>
+            <textarea id="texte-relance" rows="9"></textarea>
+            <div class="actions">
+              <button type="button" id="relance-copier">Copier</button>
+              <a class="bouton" id="relance-email" href="#">Ouvrir dans ma messagerie</a>
+            </div>
+            <p class="message" id="message-relance" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="bloc" id="bloc-pieces-fiche" hidden>
+            <h3>Pièces jointes</h3>
+            <ul class="pieces" id="pieces-fiche"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Saisie d'une facture -->
+    <section class="vue" id="vue-editeur" hidden aria-labelledby="titre-editeur">
+      <form id="form-facture" novalidate>
+        <div class="barre-fiche">
+          <button type="button" class="lien-retour" data-annuler-edition>← Annuler</button>
+          <h2 id="titre-editeur">Nouvelle facture</h2>
+        </div>
+
+        <div class="bloc">
+          <div class="grille">
+            <label id="champ-numero">Numéro
+              <input type="text" id="f-numero" autocomplete="off">
+            </label>
+            <label>Date
+              <input type="date" id="f-date" required>
+            </label>
+            <label>Échéance (date limite de paiement)
+              <input type="date" id="f-echeance">
+            </label>
+            <label>Devise
+              <select id="f-devise">
+                <option value="MGA">Ariary (Ar)</option>
+                <option value="EUR">Euro (€)</option>
+                <option value="USD">Dollar ($)</option>
+              </select>
+            </label>
+          </div>
+          <div class="raccourcis" id="raccourcis-echeance" aria-label="Échéance rapide">
+            <span class="aide">Échéance :</span>
+            <button type="button" class="petit" data-delai="0">À réception</button>
+            <button type="button" class="petit" data-delai="15">15 jours</button>
+            <button type="button" class="petit" data-delai="30">30 jours</button>
+            <button type="button" class="petit" data-delai="">Aucune</button>
+          </div>
+        </div>
+
+        <div class="bloc">
+          <h3 id="titre-tiers">Client</h3>
+          <div class="grille">
+            <label class="large">Nom
+              <input type="text" id="t-nom" list="liste-tiers" autocomplete="off" required>
+            </label>
+            <label>Téléphone<input type="tel" id="t-telephone" autocomplete="off"></label>
+            <label>E-mail<input type="email" id="t-email" autocomplete="off"></label>
+            <label class="large">Adresse<textarea id="t-adresse" rows="2"></textarea></label>
+            <label>NIF<input type="text" id="t-nif" autocomplete="off"></label>
+            <label>STAT<input type="text" id="t-stat" autocomplete="off"></label>
+          </div>
+          <datalist id="liste-tiers"></datalist>
+        </div>
+
+        <div class="bloc">
+          <div class="grille">
+            <label class="large">Objet (facultatif)
+              <input type="text" id="f-objet" placeholder="Ex. : Création du site web, décembre 2026" autocomplete="off">
+            </label>
+            <label id="champ-categorie">Catégorie
+              <input type="text" id="f-categorie" list="liste-categories" autocomplete="off">
+            </label>
+          </div>
+          <datalist id="liste-categories"></datalist>
+
+          <h3>Lignes</h3>
+          <label class="case"><input type="checkbox" id="f-prix-ttc"> Les prix saisis comprennent déjà la TVA (TTC)</label>
+          <div class="table-defile">
+            <table class="lignes" id="table-lignes">
+              <thead>
+                <tr>
+                  <th scope="col" class="gauche">Désignation</th>
+                  <th scope="col">Qté</th>
+                  <th scope="col" id="entete-prix">Prix unitaire HT</th>
+                  <th scope="col">Remise %</th>
+                  <th scope="col">TVA %</th>
+                  <th scope="col">Montant</th>
+                  <th scope="col"><span class="visuellement-cache">Retirer</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button type="button" id="ajouter-ligne">+ Ajouter une ligne</button>
+          <dl class="totaux" id="totaux-editeur"></dl>
+        </div>
+
+        <div class="bloc">
+          <div class="grille">
+            <label class="large" id="champ-conditions">Conditions et moyens de paiement (imprimés sur la facture)
+              <textarea id="f-conditions" rows="3"></textarea>
+            </label>
+            <label class="large">Notes pour vous (non imprimées)
+              <textarea id="f-notes" rows="2"></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="bloc">
+          <h3>Pièces jointes</h3>
+          <p class="aide">Photo ou PDF de la facture, bon de commande, reçu… Gardés sur cet appareil.</p>
+          <ul class="pieces" id="pieces-editeur"></ul>
+          <label class="bouton">
+            <input type="file" id="entree-pieces" accept="image/*,application/pdf" multiple class="visuellement-cache">
+            Ajouter une photo ou un PDF
+          </label>
+        </div>
+
+        <div class="bloc">
+          <label class="case"><input type="checkbox" id="f-brouillon"> Brouillon (ne compte pas encore dans les totaux)</label>
+          <ul class="erreur" id="erreurs-facture" role="alert"></ul>
+          <div class="actions">
+            <button type="submit" class="principal">Enregistrer</button>
+            <button type="button" data-annuler-edition>Annuler</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Profil -->
+    <section class="vue" id="vue-profil" role="tabpanel" aria-labelledby="onglet-profil" hidden>
+      <form id="form-profil" class="bloc" novalidate>
+        <h2>Mon profil</h2>
+        <p class="aide">Ces informations apparaissent en haut de vos factures émises.</p>
+        <div class="grille">
+          <label class="large">Nom ou raison sociale<input type="text" id="p-nom" autocomplete="organization"></label>
+          <label class="large">Activité (facultatif)<input type="text" id="p-activite" placeholder="Ex. : Développeur web indépendant"></label>
+          <label class="large">Adresse<textarea id="p-adresse" rows="2" autocomplete="street-address"></textarea></label>
+          <label>Téléphone<input type="tel" id="p-telephone" autocomplete="tel"></label>
+          <label>E-mail<input type="email" id="p-email" autocomplete="email"></label>
+          <label>NIF<input type="text" id="p-nif"></label>
+          <label>STAT<input type="text" id="p-stat"></label>
+          <label class="large">Comment vous payer
+            <textarea id="p-paiement" rows="3" placeholder="Ex. : MVola 034 00 000 00 (au nom de…), ou virement : banque, numéro de compte"></textarea>
+          </label>
+          <label class="large">Mentions par défaut en bas des factures
+            <textarea id="p-mentions" rows="2" placeholder="Ex. : Paiement à 30 jours. Merci pour votre confiance."></textarea>
+          </label>
+        </div>
+
+        <h3>Réglages des factures</h3>
+        <div class="grille">
+          <label>Devise par défaut
+            <select id="p-devise">
+              <option value="MGA">Ariary (Ar)</option>
+              <option value="EUR">Euro (€)</option>
+              <option value="USD">Dollar ($)</option>
+            </select>
+          </label>
+          <label>TVA par défaut
+            <select id="p-tva">
+              <option value="0">0 % (non assujetti)</option>
+              <option value="20">20 %</option>
+            </select>
+          </label>
+          <label>Délai de paiement (jours)<input type="number" id="p-delai" min="0" step="1" inputmode="numeric"></label>
+          <label>Modèle de numéro<input type="text" id="p-modele" autocomplete="off"></label>
+          <label>Montant en lettres (ariary)
+            <select id="p-lettres">
+              <option value="fr">En français</option>
+              <option value="mg">En malagasy</option>
+              <option value="les-deux">Les deux</option>
+              <option value="aucune">Ne pas l'écrire</option>
+            </select>
+          </label>
+        </div>
+        <p class="aide">Modèle de numéro : {AAAA} l'année, {AA} l'année sur 2 chiffres, {MM} le mois, {NNN} le compteur sur 3 chiffres.
+          Exemple : FAC-{AAAA}-{NNN} donne FAC-2026-001, puis FAC-2026-002… et repart à 001 en 2027.</p>
+
+        <h3>Logo (facultatif)</h3>
+        <div class="logo-ligne">
+          <img id="apercu-logo" alt="Votre logo" hidden>
+          <label class="bouton">
+            <input type="file" id="p-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="visuellement-cache">
+            Choisir une image
+          </label>
+          <button type="button" id="p-logo-retirer" hidden>Retirer le logo</button>
+        </div>
+
+        <p class="message" id="message-profil" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="submit" class="principal">Enregistrer le profil</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sauvegarde -->
+    <section class="vue" id="vue-sauvegarde" role="tabpanel" aria-labelledby="onglet-sauvegarde" hidden>
+      <div class="bloc">
+        <h2>Sauvegarder vos factures</h2>
+        <p>Vos factures sont gardées dans ce navigateur, sur cet appareil. Si vous videz les données du navigateur
+          ou changez d'appareil, elles disparaissent : téléchargez une sauvegarde de temps en temps et gardez-la ailleurs
+          (clé USB, Google Drive, e-mail à vous-même).</p>
+        <div class="actions">
+          <button type="button" class="principal" id="bouton-sauvegarder">Télécharger une sauvegarde</button>
+          <label class="bouton">
+            <input type="file" id="entree-sauvegarde" accept=".json,application/json" class="visuellement-cache">
+            Restaurer une sauvegarde
+          </label>
+        </div>
+        <p class="aide">La restauration ajoute les factures de la sauvegarde à celles déjà présentes. Une facture déjà là
+          n'est remplacée que si la copie de la sauvegarde est plus récente.</p>
+        <p class="message" id="message-sauvegarde" role="status" aria-live="polite"></p>
+        <p class="aide" id="info-stockage"></p>
+      </div>
+
+      <div class="bloc">
+        <h2>Exporter pour Excel</h2>
+        <p>Un tableau de toutes les factures (date, montants, TVA, reste à régler, statut), à ouvrir dans Excel,
+          LibreOffice ou Google Sheets.</p>
+        <div class="actions">
+          <button type="button" id="bouton-csv">Télécharger le tableau (CSV)</button>
+        </div>
+      </div>
+
+      <div class="bloc zone-danger">
+        <h2>Tout effacer</h2>
+        <p>Supprime toutes les factures, pièces jointes et le profil de cet appareil. Téléchargez une sauvegarde avant.</p>
+        <button type="button" class="danger" id="bouton-effacer">Tout effacer</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied ecran">
+    <p>OpenInvoice, logiciel libre (licence MIT). Fonctionne hors ligne une fois la page ouverte.
+      <a href="https://github.com/jnandritsilavo/openinvoice">Code source</a></p>
+  </footer>
+
+  <script src="ariary-lettres.js"></script>
+  <script src="openinvoice.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

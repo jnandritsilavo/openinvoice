@@ -1,0 +1,39 @@
+{
+  "name": "openinvoice",
+  "version": "1.0.0",
+  "description": "Créer, imprimer et suivre ses factures personnelles (émises et reçues), paiements et relances, en ariary, euros ou dollars, hors ligne. Personal invoices you send and bills you receive, in the browser.",
+  "main": "openinvoice.js",
+  "files": [
+    "openinvoice.js",
+    "ariary-lettres.js"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "facture",
+    "facturation",
+    "factures reçues",
+    "devis",
+    "TVA",
+    "relance",
+    "ariary",
+    "MGA",
+    "Madagascar",
+    "hors ligne",
+    "offline",
+    "invoice"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnandritsilavo/openinvoice.git"
+  },
+  "homepage": "https://github.com/jnandritsilavo/openinvoice#readme",
+  "bugs": {
+    "url": "https://github.com/jnandritsilavo/openinvoice/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
